@@ -9,13 +9,13 @@ terraform {
     }
   }
   backend "s3" {
+    assume_role = {
+      role_arn = "arn:aws:iam::333333333333:role/tmhs-deploy"
+    }
     bucket         = "tmhs-state-prd-333333333333"
     dynamodb_table = "tmhs-locks-prd"
     encrypt        = true
     key            = "stacks/by-id/prd-eks-cluster/terraform.tfstate"
     region         = "us-east-1"
-    assume_role {
-      role_arn = "arn:aws:iam::333333333333:role/tmhs-deploy"
-    }
   }
 }

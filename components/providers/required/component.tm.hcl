@@ -29,7 +29,7 @@ define "component" {
   }
   input "backend_assume_role" {
     type        = bool
-    description = "whether to add assume_role block to s3 backend"
+    description = "whether the s3 backend assumes the deploy role"
     default     = true
   }
   input "deploy_role_arn" {
