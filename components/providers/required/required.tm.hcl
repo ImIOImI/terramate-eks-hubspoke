@@ -14,16 +14,23 @@ generate_hcl "_tmgen-terraform.tf" {
           }
         }
       }
-      backend "s3" {
-        region         = let.acct.region
-        bucket         = let.acct.state_bucket
-        key            = "stacks/by-id/${terramate.stack.id}/terraform.tfstate"
-        encrypt        = true
-        dynamodb_table = let.acct.lock_table
-        tm_dynamic "assume_role" {
-          condition  = component.input.backend_assume_role.value
-          attributes = { role_arn = component.input.deploy_role_arn.value != "" ? component.input.deploy_role_arn.value : let.acct.deploy_role_arn }
-        }
+      # assume_role is an object attribute, not a block: the s3 backend rejects
+      # `assume_role { }` on init ("Unsupported block type"). The for-expansion
+      # leaves the key out entirely when the backend does not assume a role.
+      tm_dynamic "backend" {
+        labels = ["s3"]
+        attributes = tm_merge(
+          {
+            region         = let.acct.region
+            bucket         = let.acct.state_bucket
+            key            = "stacks/by-id/${terramate.stack.id}/terraform.tfstate"
+            encrypt        = true
+            dynamodb_table = let.acct.lock_table
+          },
+          [for _ in(component.input.backend_assume_role.value ? [1] : []) : {
+            assume_role = { role_arn = component.input.deploy_role_arn.value != "" ? component.input.deploy_role_arn.value : let.acct.deploy_role_arn }
+          }]...
+        )
       }
     }
   }

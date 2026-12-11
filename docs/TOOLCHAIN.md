@@ -17,6 +17,8 @@ their locked versions.
 ## Results
 
 `validate` = generation byte-identical + `tofu validate` on every non-local stack.
+It runs after `tofu init -backend=false`, so it does not parse the s3 backend
+block; only a real `tofu init` (or `MODE=apply`, for local stacks) does.
 `apply` = the full `ci-hub` chain on MiniStack (bootstrap → network → cluster →
 nodes → provisioning, ArgoCD running in k3s).
 
