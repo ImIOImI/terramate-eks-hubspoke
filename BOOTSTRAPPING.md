@@ -238,18 +238,20 @@ stack {
 }
 ```
 
-The id is a pure function of the stack path — strip `/stacks/aws/`, turn `/` into
-`-`:
+The id is a pure function of the stack path — strip `/stacks/<group>/`, turn `/`
+into `-` (the rule is `ID_RULES` in `make/stack-ids.conf`):
 
 | Stack path | Id |
 |---|---|
 | `/stacks/aws/dev/eks/network` | `dev-eks-network` |
 | `/stacks/aws/infra/bootstrap` | `infra-bootstrap` |
 
-`make/stack-ids.sh` computes this by reading the `environments:` keys out of each
-root `_scaffold-*.tm.yml` and the `metadata.path` templates out of that scaffold's
-bundle, so nothing is hardcoded — adding an environment adds its stacks
-automatically. `make/create-stacks.sh` then writes each `stack.tm.hcl`.
+`make/stack-ids.sh` computes this by reading each root `_scaffold-*.tm.yml`
+(environments and their inputs) and that scaffold's bundle (`metadata.path`
+templates, `condition`s and input defaults), so nothing is hardcoded — adding an
+environment adds its stacks automatically. `make/create-stacks.sh` then writes
+each `stack.tm.hcl`. Both scripts are shared verbatim with
+terramate-db-workload-identity; only `make/stack-ids.conf` differs.
 
 Because the formula is reproducible, the bundle computes the same ids inline and
 **cross-stack sharing needs no wiring inputs at all**:
@@ -286,14 +288,15 @@ No id wiring, no UUID round trip.
 
 ### The one coupling to respect
 
-The formula lives in two places: `id_for()` in `make/stack-ids.sh`, and the inline
-expressions in `bundles/eks-cluster/bundle.tm.hcl`. If they drift, sharing breaks.
-`make check-ids` (part of `make check`, which CI runs) fails the build if any
-`stack.tm.hcl` id no longer matches its derived value:
+The formula lives in two places: `ID_RULES` in `make/stack-ids.conf`, and the
+inline expressions in `bundles/eks-cluster/bundle.tm.hcl`. If they drift, sharing
+breaks. `make check-ids` (part of `make check`, which CI runs) fails the build if
+any `stack.tm.hcl` id no longer matches its derived value, or if any generated
+`from_stack_id` names a stack that does not exist:
 
 ```console
 $ make check-ids
-stack ids up to date (15 stacks)
+stack ids up to date (30 stacks, every from_stack_id resolves)
 ```
 
 > **Changing an id changes that stack's state key.** `make stacks` prints a

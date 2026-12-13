@@ -7,8 +7,12 @@
 # already exist, so seeding the file first means the ids are ours, deterministic,
 # and knowable to the bundles without any wiring step.
 #
+# Shared verbatim by terramate-eks-hubspoke and terramate-db-workload-identity.
+#
 # Usage: make/create-stacks.sh [--check]
-#   --check  report what would change and exit 1 if anything would; write nothing
+#   --check  report what would change and exit 1 if anything would; write nothing.
+#            Also fails if a generated from_stack_id names no stack (a bundle's
+#            inline id expression drifted from make/stack-ids.conf).
 set -euo pipefail
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -54,11 +58,20 @@ while read -r id path; do
 done < <(make/stack-ids.sh list)
 
 if [[ $check_only == 1 ]]; then
-  if (( created + corrected > 0 )); then
-    echo "stack ids are out of date: $created to create, $corrected to correct" >&2
+  # Bundles rebuild producer ids inline for from_stack_id; a typo there is only
+  # visible in the generated sharing inputs. Every literal must name a stack.
+  known="$(make/stack-ids.sh list | cut -d' ' -f1; find . -name stack.tm.hcl -not -path '*/.terraform/*' -exec sed -n 's/^[[:space:]]*id[[:space:]]*=[[:space:]]*"\([^"]*\)".*/\1/p' {} +)"
+  dangling=0
+  while IFS=: read -r file ref; do
+    grep -qxF -- "$ref" <<<"$known" && continue
+    echo "dangling from_stack_id \"$ref\" in $file" >&2
+    dangling=$((dangling + 1))
+  done < <(grep -rIo --include='*.tm.hcl' --exclude-dir=.terraform 'from_stack_id *= *"[^"]*"' . | sed -E 's/from_stack_id *= *"([^"]*)"/\1/')
+  if (( created + corrected + dangling > 0 )); then
+    echo "stack ids are out of date: $created to create, $corrected to correct, $dangling dangling from_stack_id" >&2
     exit 1
   fi
-  echo "stack ids up to date ($ok stacks)"
+  echo "stack ids up to date ($ok stacks, every from_stack_id resolves)"
   exit 0
 fi
 

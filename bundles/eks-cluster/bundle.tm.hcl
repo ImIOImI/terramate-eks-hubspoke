@@ -122,8 +122,8 @@ define "bundle" {
   #
   #   /stacks/<stack_group>/<env>/eks/<label>  ->  <env>-eks-<label>
   #
-  # Keep these two expressions and make/stack-ids.sh's id_for() in agreement --
-  # `make check-ids` fails the build if they ever drift.
+  # Keep these expressions and make/stack-ids.conf's ID_RULES in agreement --
+  # `make check-ids` fails the build if a generated from_stack_id names no stack.
 
   scaffolding {
     path = "/_scaffold-cluster.tm.yml"
