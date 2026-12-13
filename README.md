@@ -447,9 +447,10 @@ Stack ids are derived from stack paths, not minted as UUIDs:
 | `/stacks/aws/infra/bootstrap` | `infra-bootstrap` | `stacks/by-id/infra-bootstrap/terraform.tfstate` |
 
 Terramate only mints a UUID when `stack.tm.hcl` is absent, so `make stacks` seeds
-that file first. `make/stack-ids.sh` derives the full stack list by reading the
-`environments:` keys from each root `_scaffold-*.tm.yml` and the `metadata.path`
-templates from its bundle — nothing is hardcoded.
+that file first. `make/stack-ids.sh` derives the full stack list by reading each
+root `_scaffold-*.tm.yml` (environments + inputs) and the `metadata.path`
+templates from its bundle — nothing is hardcoded. The id rule is
+`make/stack-ids.conf`; the scripts are shared with terramate-db-workload-identity.
 
 Because the ids are reproducible, the bundle recomputes them inline for
 cross-stack sharing, so there are no `*_stack_id` inputs to hand-wire:
